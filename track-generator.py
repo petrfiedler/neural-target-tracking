@@ -6,22 +6,31 @@ import os
 
 class TrackGenerator:
     def __init__(self):
-        self.track = []
-        self.turn_rate = np.random.rand()
-        self.dt = 1
-        self.sine_t = 0
-        self.sine_amplitude = 1
+        """
+        Initialize the track generator.
+        """
+        self.track: list[np.ndarray] = []
+        self.turn_rate: float = np.random.rand()
+        self.dt: float = 1
+        self.sine_t: float = 0
+        self.sine_amplitude: float = 1
 
         # markov chain state changes with a given probability uniformly to any state
-        self.markov_states = ["CVM", "CT", "sine"]
-        self.markov_state = np.random.choice(self.markov_states)
-        self.markov_change_prob = 0.1
-        self.markov_history = [self.markov_state]
+        self.markov_states: list[str] = ["CVM", "CT", "sine"]
+        self.markov_state: str = np.random.choice(self.markov_states)
+        self.markov_change_prob: float = 0.1
+        self.markov_history: list[str] = [self.markov_state]
 
     def reset(self):
+        """
+        Reset the track generator.
+        """
         self.__init__()
 
-    def initial_state(self):
+    def initial_state(self) -> np.ndarray:
+        """
+        Return the initial state of the track.
+        """
         return self.track[0]
 
     def generate_track(
@@ -30,6 +39,16 @@ class TrackGenerator:
         initial_velocity_radius: int = 1,
         steps: int = 100,
     ) -> np.ndarray:
+        """
+        Generate a track with a given number of steps.
+
+        :param initial_center: The center of the initialization point.
+        :param initial_velocity_radius: The radius of the initial velocity sampling
+            circle.
+        :param steps: The number of steps to generate.
+
+        :return: The generated track as an array of states.
+        """
         self.reset()
         self.initialize_track(initial_center, initial_velocity_radius)
 
@@ -40,6 +59,9 @@ class TrackGenerator:
         return np.array(self.track)
 
     def generate_next_state(self):
+        """
+        Generate the next state of the track.
+        """
         prev_state = self.track[-1]
 
         new_state = self.markov_transition(prev_state)
@@ -48,7 +70,14 @@ class TrackGenerator:
 
         return new_state
 
-    def markov_transition(self, prev_state):
+    def markov_transition(self, prev_state: np.ndarray) -> np.ndarray:
+        """
+        Transition the markov state based on the current markov state.
+
+        :param prev_state: The previous state.
+
+        :return: The new state.
+        """
         if np.random.rand() < self.markov_change_prob:
             prev_markov_state = self.markov_state
             self.markov_state = np.random.choice(self.markov_states)
@@ -66,13 +95,23 @@ class TrackGenerator:
             raise ValueError(f"Invalid markov state: {self.markov_state}")
 
     def initialize_new_markov_state(self):
+        """
+        Initialize the newly transitioned markov state.
+        """
         if self.markov_state == "sine":
             self.sine_t = 1
 
         if self.markov_state == "CT":
             self.turn_rate = np.random.rand()
 
-    def cvm_state_transition(self, prev_state):
+    def cvm_state_transition(self, prev_state: np.ndarray) -> np.ndarray:
+        """
+        Perform a constant velocity model state transition.
+
+        :param prev_state: The previous state.
+
+        :return: The new state.
+        """
         F = np.array(
             [[1, 0, self.dt, 0], [0, 1, 0, self.dt], [0, 0, 1, 0], [0, 0, 0, 1]]
         )
@@ -81,7 +120,17 @@ class TrackGenerator:
 
         return new_state
 
-    def ct_state_transition(self, prev_state, turn_rate_var=0.0025):
+    def ct_state_transition(
+        self, prev_state: np.ndarray, turn_rate_var: float = 0.0025
+    ) -> np.ndarray:
+        """
+        Perform a constant turn rate model state transition.
+
+        :param prev_state: The previous state.
+        :param turn_rate_var: The variance of the turn rate.
+
+        :return: The new state.
+        """
         omega = self.turn_rate
         omega = 0.3
         T = self.dt
@@ -99,7 +148,17 @@ class TrackGenerator:
 
         return new_state
 
-    def sine_state_transition(self, prev_state, amplitude_noise_var=0.0025):
+    def sine_state_transition(
+        self, prev_state: np.ndarray, amplitude_noise_var: float = 0.0025
+    ) -> np.ndarray:
+        """
+        Perform a sine state transition.
+
+        :param prev_state: The previous state.
+        :param amplitude_noise_var: The variance of the amplitude noise.
+
+        :return: The new state.
+        """
         # do a normal CVM transition and add sine value to its orthogonal direction
         new_state = self.cvm_state_transition(prev_state)
 
@@ -118,7 +177,17 @@ class TrackGenerator:
 
         return new_state
 
-    def add_noise(self, state, noise_intensity=0.005):
+    def add_noise(
+        self, state: np.ndarray, noise_intensity: float = 0.005
+    ) -> np.ndarray:
+        """
+        Add noise to the state.
+
+        :param state: The state to add noise to.
+        :param noise_intensity: The intensity of the noise.
+
+        :return: The state with added noise.
+        """
         Q = noise_intensity * np.array(
             [
                 [self.dt**3 / 3, 0, self.dt**2 / 2, 0],
