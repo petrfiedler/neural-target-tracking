@@ -1,17 +1,19 @@
 import numpy as np
 from scipy.stats import multivariate_normal
+from matplotlib import pyplot as plt
+import os
 
 
 class TrackGenerator:
     def __init__(self):
         self.track = []
-        self.turn_rate = 0.1
+        self.turn_rate = np.random.rand()
         self.dt = 1
         self.sine_t = 0
         self.sine_amplitude = 1
 
         # markov chain state changes with a given probability uniformly to any state
-        self.markov_states = ["CVM", "sine"]  # ["CVM", "CT", "sine"]
+        self.markov_states = ["CVM", "CT", "sine"]
         self.markov_state = np.random.choice(self.markov_states)
         self.markov_change_prob = 0.1
         self.markov_history = [self.markov_state]
@@ -67,6 +69,9 @@ class TrackGenerator:
         if self.markov_state == "sine":
             self.sine_t = 1
 
+        if self.markov_state == "CT":
+            self.turn_rate = np.random.rand()
+
     def cvm_state_transition(self, prev_state):
         F = np.array(
             [[1, 0, self.dt, 0], [0, 1, 0, self.dt], [0, 0, 1, 0], [0, 0, 0, 1]]
@@ -76,12 +81,25 @@ class TrackGenerator:
 
         return new_state
 
-    def ct_state_transition(self, prev_state):
-        new_state = self.cvm_state_transition(prev_state)
+    def ct_state_transition(self, prev_state, turn_rate_var=0.0025):
+        omega = self.turn_rate
+        omega = 0.3
+        T = self.dt
+        F = np.array(
+            [
+                [1, 0, np.sin(T * omega) / omega, (-1 + np.cos(T * omega)) / omega],
+                [0, 1, (1 - np.cos(T * omega)) / omega, np.sin(T * omega) / omega],
+                [0, 0, np.cos(T * omega), -np.sin(T * omega)],
+                [0, 0, np.sin(T * omega), np.cos(T * omega)],
+            ]
+        )
+        new_state = F @ prev_state
+
+        self.turn_rate += np.random.normal(0, turn_rate_var)
 
         return new_state
 
-    def sine_state_transition(self, prev_state, amplitude_noise_var=0.05):
+    def sine_state_transition(self, prev_state, amplitude_noise_var=0.0025):
         # do a normal CVM transition and add sine value to its orthogonal direction
         new_state = self.cvm_state_transition(prev_state)
 
@@ -146,33 +164,51 @@ class TrackGenerator:
         return np.array([x, y])
 
 
-from matplotlib import pyplot as plt
+if __name__ == "__main__":
+    """
+    Example
+    """
+    np.random.seed(16)
 
-generator = TrackGenerator()
-track = generator.generate_track(steps=100)
-markov_history = generator.markov_history
+    plt.rcParams.update(
+        {
+            "text.usetex": True,
+            "font.family": "serif",
+            "font.serif": ["Computer Modern Roman"],
+            "font.size": 14,
+        }
+    )
 
-x_abs_max = np.max(np.abs(track[:, 0]))
-y_abs_max = np.max(np.abs(track[:, 1]))
-abs_max = max(x_abs_max, y_abs_max)
-padding = 0.1 * abs_max
-limit = abs_max + padding
+    generator = TrackGenerator()
+    track = generator.generate_track(steps=100)
+    markov_history = generator.markov_history
 
-markov_colors = {
-    "CVM": "blue",
-    "CT": "red",
-    "sine": "green",
-}
+    x_abs_max = np.max(np.abs(track[:, 0]))
+    y_abs_max = np.max(np.abs(track[:, 1]))
+    abs_max = max(x_abs_max, y_abs_max)
+    padding = 0.1 * abs_max
+    limit = abs_max + padding
 
-colors = [markov_colors[state] for state in markov_history]
+    markov_colors = {
+        "CVM": "blue",
+        "CT": "red",
+        "sine": "green",
+    }
 
-plt.figure(figsize=(10, 10))
+    colors = [markov_colors[state] for state in markov_history]
 
-plt.plot(track[:, 0], track[:, 1], c="black", alpha=0.1)
-plt.scatter(track[:, 0], track[:, 1], s=1, c="black")
+    plt.figure(figsize=(5, 4))
 
-plt.xlim(-limit, limit)
-plt.ylim(-limit, limit)
+    plt.plot(track[:, 0], track[:, 1], c="black")
+    plt.scatter(track[:, 0], track[:, 1], s=5, c="black")
 
-plt.gca().set_aspect("equal", adjustable="box")
-plt.show()
+    plt.xlabel("$x$-coordinate")
+    plt.ylabel("$y$-coordinate")
+
+    plt.gca().set_aspect("equal", adjustable="box")
+    plt.tight_layout()
+
+    os.makedirs("figures", exist_ok=True)
+    plt.savefig("figures/track.pdf")
+
+    plt.show()
