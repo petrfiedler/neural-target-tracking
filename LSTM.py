@@ -1,4 +1,6 @@
-from torch import nn, tensor
+import torch
+from torch import nn, Tensor
+from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
 
 class LSTM(nn.Module):
@@ -12,8 +14,12 @@ class LSTM(nn.Module):
         )
         self.fc = nn.Linear(hidden_dim, state_dim)
 
-    def forward(self, state_history_batch: tensor):
-        lstm_output, _ = self.lstm(state_history_batch)
-        last_hidden_state = lstm_output[:, -1, :]
+    def forward(self, state_history_batch: Tensor, lengths: Tensor) -> Tensor:
+        packed_input = pack_padded_sequence(
+            state_history_batch, lengths, batch_first=True, enforce_sorted=False
+        )
+        packed_output, _ = self.lstm(packed_input)
+        lstm_output, _ = pad_packed_sequence(packed_output, batch_first=True)
+        last_hidden_state = lstm_output[torch.arange(lstm_output.size(0)), lengths - 1]
         output = self.fc(last_hidden_state)
         return output
