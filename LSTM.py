@@ -1,6 +1,7 @@
 import torch
 from torch import nn, Tensor
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
+import numpy as np
 
 
 class LSTM(nn.Module):
@@ -23,3 +24,21 @@ class LSTM(nn.Module):
         last_hidden_state = lstm_output[torch.arange(lstm_output.size(0)), lengths - 1]
         output = self.fc(last_hidden_state)
         return output
+
+    def predict(self, state_history: np.array) -> np.array:
+        """
+        Predict the next state in a trajectory given a history of states.
+
+        :param state_history: History of states to use as input to the model.
+
+        :return: Predicted next state in the trajectory.
+        """
+        self.eval()
+
+        input_tensor = torch.tensor(state_history, dtype=torch.float32).unsqueeze(0)
+        sequence_length = torch.tensor([len(state_history)], dtype=torch.int64)
+
+        with torch.no_grad():
+            output = self.forward(input_tensor, sequence_length)
+
+        return output.squeeze().numpy()
