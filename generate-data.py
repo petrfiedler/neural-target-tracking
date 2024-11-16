@@ -1,24 +1,40 @@
 from TrackGenerator import TrackGenerator
+from config import (
+    TRAIN_DIR,
+    N_TRACKS_TRAIN,
+    STEPS_TRAIN,
+    VAL_DIR,
+    N_TRACKS_VAL,
+    STEPS_VAL,
+    TRAIN_DIR_TUNING,
+    N_TRACKS_TRAIN_TUNING,
+    STEPS_TRAIN_TUNING,
+    VAL_DIR_TUNING,
+    N_TRACKS_VAL_TUNING,
+    STEPS_VAL_TUNING,
+)
 import os
 
-DATA_DIR = "data"
-N_TRACKS = 10000
-STEPS = 100
+directory = (TRAIN_DIR, VAL_DIR, TRAIN_DIR_TUNING, VAL_DIR_TUNING)
+n_tracks = (N_TRACKS_TRAIN, N_TRACKS_VAL, N_TRACKS_TRAIN_TUNING, N_TRACKS_VAL_TUNING)
+steps = (STEPS_TRAIN, STEPS_VAL, STEPS_TRAIN_TUNING, STEPS_VAL_TUNING)
 
-if not os.path.exists(DATA_DIR):
-    os.makedirs(DATA_DIR)
-else:
-    for file in os.listdir(DATA_DIR):
-        os.remove(os.path.join(DATA_DIR, file))
 
-generator = TrackGenerator()
+for i in range(len(directory)):
+    if not os.path.exists(directory[i]):
+        os.makedirs(directory[i])
+    else:
+        for file in os.listdir(directory[i]):
+            os.remove(os.path.join(directory[i], file))
 
-for i in range(N_TRACKS):
-    track = generator.generate_track(steps=STEPS)
+    generator = TrackGenerator()
 
-    with open(os.path.join(DATA_DIR, f"track_{i}.txt"), "w") as f:
-        for j, state in enumerate(track):
-            line = " ".join(map(str, state))
-            f.write(f"{line}")
-            if j < len(track) - 1:
-                f.write("\n")
+    for j in range(n_tracks[i]):
+        track = generator.generate_track(steps=steps[i])
+
+        with open(os.path.join(directory[i], f"track_{j}.txt"), "w") as f:
+            for j, state in enumerate(track):
+                line = " ".join(map(str, state))
+                f.write(f"{line}")
+                if j < len(track) - 1:
+                    f.write("\n")
