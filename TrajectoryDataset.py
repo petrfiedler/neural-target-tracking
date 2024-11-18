@@ -48,7 +48,10 @@ class TrajectoryDataset(Dataset):
             for target_idx in range(1, len(trajectory)):
                 input_start_idx = max(0, target_idx - max_history_length)
                 input_sequence = trajectory[input_start_idx:target_idx]
-                target = trajectory[target_idx]
+                first_position = input_sequence[0][:2]
+                relative_point = np.concatenate([first_position, [0, 0]])
+                input_sequence = input_sequence - relative_point
+                target = trajectory[target_idx] - relative_point
                 input_sequence = torch.tensor(input_sequence, dtype=torch.float32)
                 inputs.append(input_sequence)
                 targets.append(target)

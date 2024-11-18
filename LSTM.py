@@ -35,10 +35,16 @@ class LSTM(nn.Module):
         """
         self.eval()
 
+        first_position = state_history[0][:2]
+        relative_point = np.concatenate([first_position, [0, 0]])
+        state_history = state_history - relative_point
+
         input_tensor = torch.tensor(state_history, dtype=torch.float32).unsqueeze(0)
         sequence_length = torch.tensor([len(state_history)], dtype=torch.int64)
 
         with torch.no_grad():
-            output = self.forward(input_tensor, sequence_length)
+            relative_output = self.forward(input_tensor, sequence_length)
 
-        return output.squeeze().numpy()
+        relative_output = relative_output.squeeze().numpy()
+        output = relative_output + relative_point
+        return output
