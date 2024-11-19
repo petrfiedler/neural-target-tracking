@@ -1,0 +1,115 @@
+from TrajectoryDataLoader import TrajectoryDataLoader
+from LSTM import LSTM
+from constants import STATE_DIMENSION
+import torch
+import torch.nn as nn
+import numpy as np
+import datetime
+
+
+def train_and_evaluate(
+    train_dataset,
+    val_dataset,
+    batch_size=32,
+    hidden_dim=16,
+    num_layers=2,
+    dropout_rate=0,
+    learning_rate=1e-3,
+    max_epochs=100,
+    patience=10,
+):
+    print("Training model:")
+    print(" hidden_dim:", hidden_dim)
+    print(" num_layers:", num_layers)
+    print(" dropout_rate:", dropout_rate)
+    print(" learning_rate:", learning_rate)
+    print(" batch_size:", batch_size)
+
+    if num_layers < 2:
+        dropout_rate = 0
+
+    # set device
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    # prepare dataloaders
+    train_dataloader = TrajectoryDataLoader(
+        train_dataset, batch_size=batch_size, shuffle=True
+    )
+    val_dataloader = TrajectoryDataLoader(
+        val_dataset, batch_size=batch_size, shuffle=False
+    )
+
+    # define model
+    model = LSTM(
+        state_dim=STATE_DIMENSION,
+        hidden_dim=hidden_dim,
+        num_layers=num_layers,
+        dropout_rate=dropout_rate,
+    ).to(device)
+
+    # define loss function and optimizer
+    criterion = nn.MSELoss()
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+
+    # train model
+    best_val_loss = np.inf
+    best_model_path = None
+    early_stopping_counter = 0
+
+    for epoch in range(max_epochs):
+        model.train()
+        train_loss = 0
+        for i, (inputs, targets, lengths) in enumerate(train_dataloader):
+            inputs, targets, lengths = (
+                inputs.to(device),
+                targets.to(device),
+                lengths.to(device),
+            )
+
+            optimizer.zero_grad()
+            outputs = model(inputs, lengths)
+            loss = criterion(outputs, targets)
+            loss.backward()
+            optimizer.step()
+            train_loss += loss.item()
+        train_loss /= len(train_dataloader)
+
+        # validate model
+        model.eval()
+        with torch.no_grad():
+            val_loss = 0
+            for inputs, targets, lengths in val_dataloader:
+                inputs, targets, lengths = (
+                    inputs.to(device),
+                    targets.to(device),
+                    lengths.to(device),
+                )
+
+                outputs = model(inputs, lengths)
+                val_loss += criterion(outputs, targets).item()
+            val_loss /= len(val_dataloader)
+
+        # early stopping
+        got_worse = False
+        if val_loss < best_val_loss:
+            best_val_loss = val_loss
+            timestamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+            best_model_path = f"saved/{timestamp}.pth"
+            torch.save(model.state_dict(), best_model_path)
+            early_stopping_counter = 0
+        else:
+            early_stopping_counter += 1
+            got_worse = True
+
+        print(
+            f"Epoch {epoch + 1}/{max_epochs}, Train Loss: {train_loss:.4f}, "
+            + f"Val Loss: {val_loss:.4f} {'(-)' if got_worse else ''}"
+        )
+
+        if early_stopping_counter >= patience:
+            print("Early stopping.")
+            model.load_state_dict(torch.load(best_model_path))
+            print(f"Best model is at {best_model_path}")
+            break
+
+    return best_model_path, best_val_loss, model

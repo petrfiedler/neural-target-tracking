@@ -5,11 +5,18 @@ import numpy as np
 
 
 class LSTM(nn.Module):
-    def __init__(self, state_dim: int, hidden_dim: int, dropout_rate: float = 0):
+    def __init__(
+        self,
+        state_dim: int,
+        hidden_dim: int,
+        num_layers: int = 1,
+        dropout_rate: float = 0,
+    ):
         super(LSTM, self).__init__()
         self.lstm = nn.LSTM(
             input_size=state_dim,
             hidden_size=hidden_dim,
+            num_layers=num_layers,
             batch_first=True,
             dropout=dropout_rate,
         )
