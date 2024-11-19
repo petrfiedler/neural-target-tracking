@@ -2,18 +2,24 @@ import torch
 from torch import nn, Tensor
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 import numpy as np
+from typing import Literal
 
 
-class LSTM(nn.Module):
+class RecurrentModel(nn.Module):
     def __init__(
         self,
+        rnn_type: Literal["LSTM", "GRU"],
         state_dim: int,
         hidden_dim: int,
         num_layers: int = 1,
         dropout_rate: float = 0,
     ):
-        super(LSTM, self).__init__()
-        self.lstm = nn.LSTM(
+        super(RecurrentModel, self).__init__()
+        rnn_model = {
+            "LSTM": nn.LSTM,
+            "GRU": nn.GRU,
+        }
+        self.rnn = rnn_model[rnn_type](
             input_size=state_dim,
             hidden_size=hidden_dim,
             num_layers=num_layers,
@@ -26,9 +32,9 @@ class LSTM(nn.Module):
         packed_input = pack_padded_sequence(
             state_history_batch, lengths, batch_first=True, enforce_sorted=False
         )
-        packed_output, _ = self.lstm(packed_input)
-        lstm_output, _ = pad_packed_sequence(packed_output, batch_first=True)
-        last_hidden_state = lstm_output[torch.arange(lstm_output.size(0)), lengths - 1]
+        packed_output, _ = self.rnn(packed_input)
+        rnn_output, _ = pad_packed_sequence(packed_output, batch_first=True)
+        last_hidden_state = rnn_output[torch.arange(rnn_output.size(0)), lengths - 1]
         output = self.fc(last_hidden_state)
         return output
 

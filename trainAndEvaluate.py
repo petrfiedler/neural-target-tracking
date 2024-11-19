@@ -1,5 +1,5 @@
 from TrajectoryDataLoader import TrajectoryDataLoader
-from LSTM import LSTM
+from RecurrentModel import RecurrentModel
 from constants import STATE_DIMENSION
 import torch
 import torch.nn as nn
@@ -10,6 +10,7 @@ import datetime
 def train_and_evaluate(
     train_dataset,
     val_dataset,
+    rnn_type="LSTM",
     batch_size=32,
     hidden_dim=16,
     num_layers=2,
@@ -19,6 +20,7 @@ def train_and_evaluate(
     patience=10,
 ):
     print("Training model:")
+    print(" RNN type:", rnn_type)
     print(" hidden_dim:", hidden_dim)
     print(" num_layers:", num_layers)
     print(" dropout_rate:", dropout_rate)
@@ -40,7 +42,8 @@ def train_and_evaluate(
     )
 
     # define model
-    model = LSTM(
+    model = RecurrentModel(
+        rnn_type=rnn_type,
         state_dim=STATE_DIMENSION,
         hidden_dim=hidden_dim,
         num_layers=num_layers,
