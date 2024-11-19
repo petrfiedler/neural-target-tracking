@@ -1,3 +1,8 @@
+import os
+import logging
+from datetime import datetime
+import optuna
+from optuna.trial import Trial
 from config import (
     N_TRIALS,
     TRAIN_DIR_TUNING,
@@ -16,16 +21,41 @@ from config import (
 )
 from TrajectoryDataset import TrajectoryDataset
 from trainAndEvaluate import train_and_evaluate
-import optuna
-from optuna.trial import Trial
+
+
+def setup_logging():
+    os.makedirs("logs", exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_filename = os.path.join("logs", f"optuna_{timestamp}.log")
+
+    logging.basicConfig(
+        filename=log_filename,
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        filemode="w",
+    )
+
+    console = logging.StreamHandler()
+    console.setLevel(logging.INFO)
+    formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+    console.setFormatter(formatter)
+    logging.getLogger().addHandler(console)
+
+    logging.info(f"Logging started. Logs will be saved to {log_filename}")
+    return log_filename
+
 
 if __name__ == "__main__":
-    # prepare datasets
-    print("Preparing datasets...")
+    # Setup logging
+    log_file = setup_logging()
+
+    # Prepare datasets
+    logging.info("Preparing datasets...")
     train_dataset = TrajectoryDataset(TRAIN_DIR_TUNING, MAX_HISTORY_LENGTH)
     val_dataset = TrajectoryDataset(VAL_DIR_TUNING, MAX_HISTORY_LENGTH)
 
-    # define objective function
+    # Define objective function
     def objective(trial: Trial):
         rnn_type = trial.suggest_categorical("rnn_type", RNN_TYPE_OPTIONS)
         hidden_dim = trial.suggest_categorical("hidden_dim", HIDDEN_DIM_OPTIONS)
@@ -48,20 +78,24 @@ if __name__ == "__main__":
             learning_rate=learning_rate,
             batch_size=batch_size,
         )
+        logging.info(
+            f"Trial {trial.number} completed with validation loss: {val_loss:.4f}, "
+            f"parameters: {trial.params}"
+        )
         return val_loss
 
-    # define study
+    # Optimize hyperparameters
+    logging.info("Starting optimization...")
     study = optuna.create_study(direction="minimize")
-
-    # optimize hyperparameters
     study.optimize(objective, n_trials=N_TRIALS)
 
-    # print best hyperparameters
-    print("Best hyperparameters:")
-    print(study.best_params)
-    print("Best validation loss:")
-    print(study.best_value)
+    # Log and save best results
+    logging.info("Optimization completed.")
+    logging.info(f"Best hyperparameters: {study.best_params}")
+    logging.info(f"Best validation loss: {study.best_value:.4f}")
 
     with open("best_hyperparameters.txt", "w") as f:
         f.write(f"Best hyperparameters: {study.best_params}\n")
-        f.write(f"Best validation loss: {study.best_value}\n")
+        f.write(f"Best validation loss: {study.best_value:.4f}\n")
+
+    logging.info("Results saved to best_hyperparameters.txt")
