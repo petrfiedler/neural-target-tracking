@@ -1,30 +1,50 @@
 from TrajectoryDataLoader import TrajectoryDataLoader
+from TrajectoryDataset import TrajectoryDataset
 from RecurrentModel import RecurrentModel
 from constants import STATE_DIMENSION
+from config import MAX_EPOCHS, PATIENCE
 import torch
 import torch.nn as nn
 import numpy as np
 import datetime
+from typing import Literal
 
 
 def train_and_evaluate(
-    train_dataset,
-    val_dataset,
-    rnn_type="LSTM",
-    batch_size=32,
-    hidden_dim=16,
-    num_layers=2,
-    dropout_rate=0,
-    learning_rate=1e-3,
-    max_epochs=100,
-    patience=10,
+    train_dataset: TrajectoryDataset,
+    val_dataset: TrajectoryDataset,
+    rnn_type: Literal["LSTM", "GRU"] = "LSTM",
+    batch_size: int = 32,
+    hidden_dim: int = 16,
+    num_layers: int = 2,
+    dropout_rate: float = 0,
+    learning_rate: float = 1e-3,
+    max_epochs: int = MAX_EPOCHS,
+    patience: int = PATIENCE,
 ):
+    """
+    Train and evaluate a recurrent model.
+
+    :param train_dataset: training dataset
+    :param val_dataset: validation dataset
+    :param rnn_type: type of RNN (LSTM or GRU)
+    :param batch_size: batch size
+    :param hidden_dim: hidden dimension
+    :param num_layers: number of layers
+    :param dropout_rate: dropout rate
+    :param learning_rate: learning rate
+    :param max_epochs: maximum number of epochs
+    :param patience: patience for early stopping
+    :return best_val_loss: best validation loss
+    :return best_model_path: path to the best model
+    :return model: trained model
+    """
     print("Training model:")
     print(" RNN type:", rnn_type)
     print(" hidden_dim:", hidden_dim)
     print(" num_layers:", num_layers)
-    print(" dropout_rate:", dropout_rate)
-    print(" learning_rate:", learning_rate)
+    print(f" dropout_rate: {dropout_rate:.1f}")
+    print(f" learning_rate: {learning_rate:.6f}")
     print(" batch_size:", batch_size)
 
     if num_layers < 2:
@@ -115,4 +135,4 @@ def train_and_evaluate(
             print(f"Best model is at {best_model_path}")
             break
 
-    return best_model_path, best_val_loss, model
+    return best_val_loss, best_model_path, model
