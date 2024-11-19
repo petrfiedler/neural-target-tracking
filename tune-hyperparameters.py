@@ -12,7 +12,10 @@ if __name__ == "__main__":
     # train and evaluate
     print("Training...")
     best_val_loss, _, model = train_and_evaluate(
-        train_dataset, val_dataset, rnn_type="GRU"
+        train_dataset,
+        val_dataset,
+        rnn_type="LSTM",
+        num_layers=1,
     )
 
     # try to predict

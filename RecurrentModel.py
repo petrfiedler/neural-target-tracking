@@ -28,6 +28,28 @@ class RecurrentModel(nn.Module):
         )
         self.fc = nn.Linear(hidden_dim, state_dim)
 
+        # Initialize the forget gate bias of LSTM layers to 1
+        # This is a common practice to help with training LSTMs
+        if rnn_type == "LSTM":
+            self._initialize_lstm_forget_bias()
+
+    def _initialize_lstm_forget_bias(self):
+        """
+        Initialize the forget gate bias of LSTM layers to 1.
+        """
+        for layer_idx in range(self.rnn.num_layers):
+            # Access the bias of the forget gate for each layer
+            for bias in ["bias_ih_l", "bias_hh_l"]:
+                bias_name = f"{bias}{layer_idx}"
+                if hasattr(self.rnn, bias_name):
+                    # Forget gate is the second quarter of the bias vector
+                    bias_tensor = getattr(self.rnn, bias_name)
+                    # Bias is split into 4 gates
+                    n = bias_tensor.size(0) // 4
+                    # Initialize forget gate bias to 1
+                    with torch.no_grad():
+                        bias_tensor[n : 2 * n].fill_(1.0)
+
     def forward(self, state_history_batch: Tensor, lengths: Tensor) -> Tensor:
         packed_input = pack_padded_sequence(
             state_history_batch, lengths, batch_first=True, enforce_sorted=False
