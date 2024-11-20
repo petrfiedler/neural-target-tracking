@@ -1,11 +1,8 @@
-from bestHyperparameters import BEST_HYPERPARAMETERS
-from TrajectoryDataset import TrajectoryDataset
-from trainAndEvaluate import train_and_evaluate
+from NeuralNetwork import BEST_HYPERPARAMETERS, TrajectoryDataset, train_and_evaluate
 from config import TRAIN_DIR, VAL_DIR, MAX_HISTORY_LENGTH
 
 
 if __name__ == "__main__":
-    # Prepare datasets
     print("Preparing datasets...")
     train_dataset = TrajectoryDataset(TRAIN_DIR, MAX_HISTORY_LENGTH)
     val_dataset = TrajectoryDataset(VAL_DIR, MAX_HISTORY_LENGTH)

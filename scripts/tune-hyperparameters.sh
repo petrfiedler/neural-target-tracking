@@ -1,3 +1,3 @@
 #!/bin/bash
 
-python3 tune-hyperparameters.py
+python3 -m scripts.tune-hyperparameters

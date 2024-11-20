@@ -1,7 +1,8 @@
-from RecurrentModel import RecurrentModel
-from bestHyperparameters import BEST_HYPERPARAMETERS
+from .RecurrentModel import RecurrentModel
+from .bestHyperparameters import BEST_HYPERPARAMETERS
 import torch
 import numpy as np
+import os
 
 
 class TrainedRecurrentModel:
@@ -12,7 +13,9 @@ class TrainedRecurrentModel:
             dropout_rate=BEST_HYPERPARAMETERS['dropout_rate'],
             num_layers=BEST_HYPERPARAMETERS['num_layers']
         )
-        self.rnn.load_state_dict(torch.load('best_model.pth', map_location=torch.device('cpu')))
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        model_path = os.path.join(script_dir, 'saved-models', 'best_model.pth')
+        self.rnn.load_state_dict(torch.load(model_path, map_location=torch.device('cpu')))
 
     def predict(self, x: np.array) -> np.array:
         """

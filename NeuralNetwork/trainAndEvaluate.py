@@ -1,6 +1,6 @@
-from TrajectoryDataLoader import TrajectoryDataLoader
-from TrajectoryDataset import TrajectoryDataset
-from RecurrentModel import RecurrentModel
+from .TrajectoryDataLoader import TrajectoryDataLoader
+from .TrajectoryDataset import TrajectoryDataset
+from .RecurrentModel import RecurrentModel
 from constants import STATE_DIMENSION
 from config import MAX_EPOCHS, PATIENCE
 import torch

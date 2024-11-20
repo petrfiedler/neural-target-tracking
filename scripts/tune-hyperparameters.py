@@ -19,8 +19,7 @@ from config import (
     LEARNING_RATE_MAX,
     BATCH_SIZE_OPTIONS,
 )
-from TrajectoryDataset import TrajectoryDataset
-from trainAndEvaluate import train_and_evaluate
+from NeuralNetwork import TrajectoryDataset, train_and_evaluate
 
 
 def setup_logging():

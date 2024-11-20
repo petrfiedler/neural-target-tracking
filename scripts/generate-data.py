@@ -1,4 +1,4 @@
-from TrackGenerator import TrackGenerator
+from DataGenerator import TrackGenerator
 from config import (
     TRAIN_DIR,
     N_TRACKS_TRAIN,
