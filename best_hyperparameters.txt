@@ -1,2 +1,0 @@
-Best hyperparameters: {'rnn_type': 'GRU', 'hidden_dim': 32, 'dropout_rate': 0.0, 'learning_rate': 0.003851419833733408, 'batch_size': 16, 'num_layers': 3}
-Best validation loss: 0.0211

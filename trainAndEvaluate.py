@@ -83,10 +83,9 @@ def train_and_evaluate(
         model.train()
         train_loss = 0
         for i, (inputs, targets, lengths) in enumerate(train_dataloader):
-            inputs, targets, lengths = (
+            inputs, targets = (
                 inputs.to(device),
                 targets.to(device),
-                lengths.to(device),
             )
 
             optimizer.zero_grad()
@@ -102,10 +101,9 @@ def train_and_evaluate(
         with torch.no_grad():
             val_loss = 0
             for inputs, targets, lengths in val_dataloader:
-                inputs, targets, lengths = (
+                inputs, targets = (
                     inputs.to(device),
                     targets.to(device),
-                    lengths.to(device),
                 )
 
                 outputs = model(inputs, lengths)

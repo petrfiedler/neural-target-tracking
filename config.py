@@ -23,7 +23,7 @@ MAX_HISTORY_LENGTH = 4
 
 # training
 MAX_EPOCHS = 100
-PATIENCE = 10
+PATIENCE = 4
 
 # hyperparameter tuning
 N_TRIALS = 100
