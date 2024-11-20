@@ -6,4 +6,3 @@ BEST_HYPERPARAMETERS = {
     "batch_size": 16,
     "num_layers": 1,
 }
-BEST_VALIDATION_LOSS = 0.0141

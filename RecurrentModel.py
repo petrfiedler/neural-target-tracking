@@ -3,16 +3,17 @@ from torch import nn, Tensor
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 import numpy as np
 from typing import Literal
+from constants import STATE_DIMENSION
 
 
 class RecurrentModel(nn.Module):
     def __init__(
         self,
         rnn_type: Literal["LSTM", "GRU"],
-        state_dim: int,
         hidden_dim: int,
         num_layers: int = 1,
         dropout_rate: float = 0,
+        state_dim: int = STATE_DIMENSION,
     ):
         super(RecurrentModel, self).__init__()
         rnn_model = {

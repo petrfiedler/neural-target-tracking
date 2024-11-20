@@ -22,8 +22,8 @@ STEPS_VAL_TUNING = 50
 MAX_HISTORY_LENGTH = 4
 
 # training
-MAX_EPOCHS = 100
-PATIENCE = 4
+MAX_EPOCHS = 1000
+PATIENCE = 10
 
 # hyperparameter tuning
 N_TRIALS = 100
