@@ -1,5 +1,5 @@
 import numpy as np
-from .CVM import CVM
+from .CVM import CVM, H
 from scipy.spatial.distance import mahalanobis
 from scipy.stats import chi2, multivariate_normal
 
@@ -57,7 +57,7 @@ class PDACVM:
         predicted_measurement = self.cvm.predict_measurement(self.x)
         innovation_covariance = self.cvm.innovation_covariance(self.P)
         innovation_covariance_inv = np.linalg.inv(innovation_covariance)
-        kalman_gain = self.P @ self.cvm.H.T @ innovation_covariance_inv
+        kalman_gain = self.P @ H.T @ innovation_covariance_inv
 
         # data validation
         validated_measurements = self.validate_measurements(
@@ -78,7 +78,7 @@ class PDACVM:
         misdetection_probability = (
             1 - self.detection_probability * self.gating_probability
         )
-        detected_probabilities = scaled_likelihoods
+        detected_probabilities = np.atleast_1d(scaled_likelihoods)
         detected_probabilities /= misdetection_probability + likelihood_sum
         misdetection_probability /= misdetection_probability + likelihood_sum
 

@@ -1,5 +1,8 @@
 import numpy as np
 
+F = np.array([[1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0], [0, 0, 0, 1]])
+H = np.array([[1, 0, 0, 0], [0, 1, 0, 0]])
+
 
 class CVM:
     """
@@ -15,8 +18,6 @@ class CVM:
         """
         self.Q = Q
         self.R = R
-        self.F = np.array([[1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0], [0, 0, 0, 1]])
-        self.H = np.array([[1, 0, 0, 0], [0, 1, 0, 0]])
 
     def predict(self, x: np.ndarray, P: np.ndarray):
         """
@@ -26,8 +27,8 @@ class CVM:
         :param P: Covariance matrix (4x4).
         :return: Predicted state vector (4x1) and covariance matrix (4x4).
         """
-        x = self.F @ x
-        P = self.F @ P @ self.F.T + self.Q
+        x = F @ x
+        P = F @ P @ F.T + self.Q
         return x, P
 
     def predict_measurement(self, x: np.ndarray):
@@ -37,7 +38,7 @@ class CVM:
         :param x: State vector (4x1).
         :return: Predicted measurement (2x1).
         """
-        return self.H @ x
+        return H @ x
 
     def innovation_covariance(self, P: np.ndarray):
         """
@@ -46,4 +47,4 @@ class CVM:
         :param P: Covariance matrix (4x4).
         :return: Innovation covariance matrix (2x2).
         """
-        return self.H @ P @ self.H.T + self.R
+        return H @ P @ H.T + self.R
