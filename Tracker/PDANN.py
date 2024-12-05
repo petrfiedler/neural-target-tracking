@@ -4,6 +4,7 @@ from NeuralNetwork import TrainedRecurrentModel
 from config import MAX_HISTORY_LENGTH
 from scipy.spatial.distance import mahalanobis
 from scipy.stats import chi2, multivariate_normal
+from numpy.linalg import LinAlgError
 
 
 class PDANN:
@@ -37,8 +38,10 @@ class PDANN:
         self.nn = TrainedRecurrentModel()
         self.x = x_init
         self.x_history = [x_init]
+        self.predicted_x = None
         self.P = P_init
         self.P_history = [P_init]
+        self.predicted_P = None
         self.clutter_intensity = clutter_intensity
         self.detection_probability = detection_probability
         self.gating_probability = gating_probability
@@ -50,16 +53,78 @@ class PDANN:
         """
         Predict the next state of the system.
         """
+        # augument the short history of states and covariances
         augumented_x = self.get_augumented_x()
         augumented_P = self.get_augumented_P()
 
-        self.x, self.P = self.cvm.predict(self.x, self.P)
+        # generate cubature points for the unscented transform
+        cubature_points = self.generate_cubature_points(augumented_x, augumented_P)
+
+        # propagate the cubature points through the neural network
+        transformed_points = []
+        for point in cubature_points:
+            unaugumented_point = self.unaugument_x(point)
+            transformed_point = self.nn.predict(unaugumented_point)
+            transformed_points.append(transformed_point)
+        transformed_points = np.array(transformed_points)
+
+        # predict the state
+        self.x = np.average(transformed_points, axis=0)
+        self.predicted_x = self.x.copy()
+
+        # predict the covariance
+        P_predicted = np.zeros((4, 4))
+        for point in transformed_points:
+            diff = point - self.x
+            P_predicted += np.outer(diff, diff)
+        P_predicted /= len(transformed_points)
+        self.P = P_predicted
+        self.predicted_P = self.P.copy()
+
+    def generate_cubature_points(
+        self, augumented_x: np.ndarray, augumented_P: np.ndarray
+    ) -> np.ndarray:
+        """
+        Generate the cubature points for the unscented transform.
+
+        :param augumented_x: Augumented state vector (4*k), k <= MAX_HISTORY_LENGTH.
+        :param augumented_P: Augumented covariance matrix (4*k x 4*k), k <= MAX_HISTORY_LENGTH.
+        :return: Cubature points (8*k x 4*k).
+        """
+        augumented_dim = len(augumented_x)
+        try:
+            root = np.linalg.cholesky(augumented_dim * augumented_P)
+        except LinAlgError:
+            augumented_P = self.make_positive_definite(augumented_P)
+            root = np.linalg.cholesky(augumented_dim * augumented_P)
+
+        cubature_points = np.vstack((root, -root))
+        cubature_points += augumented_x
+
+        return cubature_points
+
+    def make_positive_definite(self, matrix: np.ndarray, epsilon: float = 1e-8):
+        """
+        Make the matrix positive definite.
+
+        :param matrix: Matrix to make positive definite.
+        :param epsilon: Small positive value to add to the diagonal.
+        :return: Positive definite matrix.
+        """
+        matrix = (matrix + matrix.T) / 2
+
+        min_eigval = np.min(np.real(np.linalg.eigvals(matrix)))
+        if min_eigval < 0:
+            matrix -= min_eigval * np.eye(matrix.shape[0])
+
+        matrix += epsilon * np.eye(matrix.shape[0])
+        return matrix
 
     def get_augumented_x(self) -> np.ndarray:
         """
         Get the augumented state vector of the last MAX_HISTORY_LENGTH states.
 
-        :return: Augumented state vector (4*k x 1), k <= MAX_HISTORY_LENGTH.
+        :return: Augumented state vector (4*k), k <= MAX_HISTORY_LENGTH.
         """
         k = min(len(self.x_history), MAX_HISTORY_LENGTH)
         augumented_x = np.zeros(4 * k)
