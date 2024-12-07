@@ -33,7 +33,9 @@ class PDACVM:
         """
         self.cvm = CVM(Q, R)
         self.x = x_init
+        self.predicted_x = None
         self.P = P_init
+        self.predicted_P = None
         self.clutter_intensity = clutter_intensity
         self.detection_probability = detection_probability
         self.gating_probability = gating_probability
@@ -46,6 +48,8 @@ class PDACVM:
         Predict the next state of the system.
         """
         self.x, self.P = self.cvm.predict(self.x, self.P)
+        self.predicted_x = self.x.copy()
+        self.predicted_P = self.P.copy()
 
     def update(self, measurements: np.ndarray):
         """

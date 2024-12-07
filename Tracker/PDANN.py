@@ -53,18 +53,15 @@ class PDANN:
         """
         Predict the next state of the system.
         """
-        # augument the short history of states and covariances
-        augumented_x = self.get_augumented_x()
-        augumented_P = self.get_augumented_P()
-
         # generate cubature points for the unscented transform
-        cubature_points = self.generate_cubature_points(augumented_x, augumented_P)
+        cubature_points = self.generate_cubature_points(self.x, self.P)
 
         # propagate the cubature points through the neural network
         transformed_points = []
+        short_history = np.array(self.x_history[-MAX_HISTORY_LENGTH:])
         for point in cubature_points:
-            unaugumented_point = self.unaugument_x(point)
-            transformed_point = self.nn.predict(unaugumented_point)
+            short_history[-1] = point
+            transformed_point = self.nn.predict(short_history)
             transformed_points.append(transformed_point)
         transformed_points = np.array(transformed_points)
 
@@ -75,31 +72,29 @@ class PDANN:
         # predict the covariance
         P_predicted = np.zeros((4, 4))
         for point in transformed_points:
-            diff = point - self.x
-            P_predicted += np.outer(diff, diff)
+            P_predicted += np.outer(point, point)
         P_predicted /= len(transformed_points)
+        P_predicted -= np.outer(self.x, self.x)
+        P_predicted += self.cvm.Q
         self.P = P_predicted
         self.predicted_P = self.P.copy()
 
-    def generate_cubature_points(
-        self, augumented_x: np.ndarray, augumented_P: np.ndarray
-    ) -> np.ndarray:
+    def generate_cubature_points(self, x: np.ndarray, P: np.ndarray) -> np.ndarray:
         """
         Generate the cubature points for the unscented transform.
 
-        :param augumented_x: Augumented state vector (4*k), k <= MAX_HISTORY_LENGTH.
-        :param augumented_P: Augumented covariance matrix (4*k x 4*k), k <= MAX_HISTORY_LENGTH.
-        :return: Cubature points (8*k x 4*k).
+        :param x: State vector (4).
+        :param P: Covariance matrix (4x4).
+        :return: Cubature points (8x4).
         """
-        augumented_dim = len(augumented_x)
         try:
-            root = np.linalg.cholesky(augumented_dim * augumented_P)
+            root = np.linalg.cholesky(4 * P)
         except LinAlgError:
-            augumented_P = self.make_positive_definite(augumented_P)
-            root = np.linalg.cholesky(augumented_dim * augumented_P)
+            P = self.make_positive_definite(P)
+            root = np.linalg.cholesky(4 * P)
 
         cubature_points = np.vstack((root, -root))
-        cubature_points += augumented_x
+        cubature_points += x
 
         return cubature_points
 
@@ -119,51 +114,6 @@ class PDANN:
 
         matrix += epsilon * np.eye(matrix.shape[0])
         return matrix
-
-    def get_augumented_x(self) -> np.ndarray:
-        """
-        Get the augumented state vector of the last MAX_HISTORY_LENGTH states.
-
-        :return: Augumented state vector (4*k), k <= MAX_HISTORY_LENGTH.
-        """
-        k = min(len(self.x_history), MAX_HISTORY_LENGTH)
-        augumented_x = np.zeros(4 * k)
-
-        for i in range(k):
-            augumented_x[4 * i : 4 * (i + 1)] = self.x_history[i - k]
-
-        return augumented_x
-
-    def get_augumented_P(self) -> np.ndarray:
-        """
-        Get the augumented covariance matrix of the last MAX_HISTORY_LENGTH states.
-
-        :return: Augumented covariance matrix (4*k x 4*k), k <= MAX_HISTORY_LENGTH.
-        """
-        k = min(len(self.P_history), MAX_HISTORY_LENGTH)
-        augumented_P = np.zeros((4 * k, 4 * k))
-
-        for i in range(k):
-            augumented_P[4 * i : 4 * (i + 1), 4 * i : 4 * (i + 1)] = self.P_history[
-                i - k
-            ]
-
-        return augumented_P
-
-    def unaugument_x(self, augumented_x: np.ndarray) -> np.ndarray:
-        """
-        Unaugument the state vector to the original size.
-
-        :param augumented_x: Augumented state vector (4*k x 1), k <= MAX_HISTORY_LENGTH.
-        :return: List of k state vectors (kx4).
-        """
-        k = len(augumented_x) // 4
-        x = np.zeros((k, 4))
-
-        for i in range(k):
-            x[i] = augumented_x[4 * i : 4 * (i + 1)].flatten()
-
-        return x
 
     def update(self, measurements: np.ndarray):
         """
