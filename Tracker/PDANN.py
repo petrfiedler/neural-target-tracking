@@ -46,6 +46,9 @@ class PDANN:
         self.detection_probability = detection_probability
         self.gating_probability = gating_probability
 
+        self.cubature_points = None
+        self.transformed_points = None
+
         # calculate the mahalanobis distance threshold for given gating probability
         self.gamma_sqrt = np.sqrt(chi2.ppf(self.gating_probability, df=2))
 
@@ -64,6 +67,8 @@ class PDANN:
             transformed_point = self.nn.predict(short_history)
             transformed_points.append(transformed_point)
         transformed_points = np.array(transformed_points)
+
+        self.transformed_points = transformed_points
 
         # predict the state
         self.x = np.average(transformed_points, axis=0)
@@ -95,6 +100,8 @@ class PDANN:
 
         cubature_points = np.vstack((root, -root))
         cubature_points += x
+
+        self.cubature_points = cubature_points
 
         return cubature_points
 
